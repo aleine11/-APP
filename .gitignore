@@ -1,2 +1,4 @@
-"PWA-version/" 
-"*.exe" 
+# 忽略electron打包产物
+PWA-version/
+electron-version/
+*.exe

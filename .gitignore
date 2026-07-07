@@ -1,4 +1,2 @@
 # Electron打包产物
-PWA-version/
-electron-version/
 *.exe

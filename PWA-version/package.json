@@ -1,0 +1,31 @@
+{
+  "name": "hei-ma-accounting",
+  "version": "1.0.0",
+  "description": "黑马记账 - 个人桌面记账应用",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview",
+    "electron": "npx electron ./electron-app",
+    "electron-build": "set ELEC=1 && vue-tsc && vite build"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.12",
+    "dexie": "^4.0.7",
+    "echarts": "^5.5.1",
+    "element-plus": "^2.7.6",
+    "pinia": "^2.1.7",
+    "vue": "^3.4.31",
+    "vue-echarts": "^7.0.3",
+    "vue-router": "^4.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.5",
+    "sass": "^1.77.8",
+    "typescript": "^5.5.3",
+    "vite": "^5.3.3",
+    "vite-plugin-pwa": "^0.20.0",
+    "vue-tsc": "^2.0.26"
+  }
+}

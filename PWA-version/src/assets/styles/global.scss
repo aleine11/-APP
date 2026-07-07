@@ -1,0 +1,48 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC',
+    'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #333;
+  background: #f5f6fa;
+}
+
+// 页面通用标题
+.page-header {
+  margin-bottom: 24px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: #999;
+    margin-top: 4px;
+  }
+}
+
+// 卡片容器
+.card-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+// 金额显示
+.amount-text {
+  font-weight: 700;
+  font-size: 16px;
+
+  &.expense { color: #e74c3c; }
+  &.income { color: #27ae60; }
+}

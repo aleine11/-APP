@@ -68,6 +68,11 @@ class AccountingDB extends Dexie {
       records: '++id, type, category_l1, category_l2, date, created_at',
       categories: '++id, level1, level2, is_preset, sort_order'
     })
+    // V2: 给 categories 表补上 type 索引，否则 where({ type }) 查询会失败
+    this.version(2).stores({
+      records: '++id, type, category_l1, category_l2, date, created_at',
+      categories: '++id, type, level1, level2, is_preset, sort_order'
+    })
   }
 
   async initPresetCategories(): Promise<void> {
@@ -278,15 +283,15 @@ export async function addCategory(
   level1: string,
   level2: string
 ): Promise<{ success: boolean; message?: string }> {
-  const existing = await db.categories
-    .where({ type, level1, level2 })
-    .first()
-  if (existing) {
+  // 获取该 type 下所有分类，同时做重复检查 + 算 sort_order
+  const allType = await db.categories.where({ type }).toArray()
+
+  const duplicate = allType.find((c) => c.level1 === level1 && c.level2 === level2)
+  if (duplicate) {
     return { success: false, message: '该分类已存在' }
   }
 
-  const all = await db.categories.where({ type, level1 }).toArray()
-  const maxOrder = all.length > 0 ? Math.max(...all.map((c) => c.sort_order)) : 0
+  const maxOrder = allType.length > 0 ? Math.max(...allType.map((c) => c.sort_order)) : 0
 
   await db.categories.add({
     type,
@@ -311,12 +316,22 @@ export async function deleteCategory(
 export async function renameCategory(
   id: number,
   newName: string
-): Promise<{ success: boolean }> {
+): Promise<{ success: boolean; message?: string }> {
   const cat = await db.categories.get(id)
-  if (!cat) return { success: false, message: '分类不存在' } as { success: boolean }
+  if (!cat) return { success: false, message: '分类不存在' }
+  if (cat.is_preset === 1) return { success: false, message: '预设分类不可修改' }
 
   const oldL1 = cat.level1
   const oldL2 = cat.level2
+
+  // 检查新名称在该 level1 下是否已存在
+  const allSameType = await db.categories.where({ type: cat.type }).toArray()
+  const duplicate = allSameType.find(
+    (c) => c.level1 === oldL1 && c.level2 === newName && c.id !== id
+  )
+  if (duplicate) {
+    return { success: false, message: '该分类名称已存在' }
+  }
 
   // 更新分类表
   await db.categories.update(id, { level2: newName })
@@ -328,6 +343,68 @@ export async function renameCategory(
   for (const r of records) {
     if (r.id) {
       await db.records.update(r.id, { category_l2: newName })
+    }
+  }
+
+  return { success: true }
+}
+
+// ---- 一级分类操作 ----
+
+/** 重命名一级分类（仅限用户自建的整个 group） */
+export async function renameLevel1(
+  type: 'expense' | 'income',
+  oldName: string,
+  newName: string
+): Promise<{ success: boolean; message?: string }> {
+  // 查找该 type + level1 下的所有行
+  const rows = await db.categories.where({ type, level1: oldName }).toArray()
+  if (rows.length === 0) return { success: false, message: '分类不存在' }
+
+  // 如果有任何一行是预设的，禁止重命名
+  if (rows.some((r) => r.is_preset === 1)) {
+    return { success: false, message: '预设分类不可修改' }
+  }
+
+  // 检查新名称是否已存在
+  const dupCheck = await db.categories.where({ type, level1: newName }).first()
+  if (dupCheck) return { success: false, message: '该一级分类名称已存在' }
+
+  // 更新 categories 表中所有相关行
+  for (const row of rows) {
+    if (row.id) {
+      await db.categories.update(row.id, { level1: newName })
+    }
+  }
+
+  // 同步更新 records 表
+  const records = await db.records.where({ category_l1: oldName }).toArray()
+  for (const r of records) {
+    if (r.id) {
+      await db.records.update(r.id, { category_l1: newName })
+    }
+  }
+
+  return { success: true }
+}
+
+/** 删除整个一级分类组（仅限全部是用户自建的） */
+export async function deleteLevel1Group(
+  type: 'expense' | 'income',
+  level1: string
+): Promise<{ success: boolean; message?: string }> {
+  const rows = await db.categories.where({ type, level1 }).toArray()
+  if (rows.length === 0) return { success: false, message: '分类不存在' }
+
+  // 如果有任何一行是预设的，禁止删除
+  if (rows.some((r) => r.is_preset === 1)) {
+    return { success: false, message: '预设分类不可删除' }
+  }
+
+  // 删除所有行
+  for (const row of rows) {
+    if (row.id) {
+      await db.categories.delete(row.id)
     }
   }
 
